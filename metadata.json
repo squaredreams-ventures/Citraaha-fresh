@@ -1,0 +1,6 @@
+{
+  "name": "Citraaha:",
+  "description": "Fresh cold-pressed Valencia orange juice served with architectural precision, immaculate hygiene, and 100% transparency in Hyderabad.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

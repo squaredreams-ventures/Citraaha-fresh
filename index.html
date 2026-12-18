@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en" class="scroll-smooth">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Citraaha: — Pure Valencia. Full Transparency.</title>
+    <meta
+      name="description"
+      content="Fresh cold-pressed Valencia orange juice served with architectural precision, immaculate hygiene, and 100% transparency in Hyderabad."
+    />
+    <meta property="og:title" content="Citraaha: — Pure Valencia. Full Transparency." />
+    <meta
+      property="og:description"
+      content="Fresh cold-pressed Valencia orange juice served with architectural precision, immaculate hygiene, and 100% transparency in Hyderabad."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,700;12..96,800&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('citraaha-theme');
+          var prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          } else {
+            document.documentElement.classList.remove('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-white dark:bg-[#071321] text-[#0D253F] dark:text-[#F8FAFC] antialiased transition-colors duration-300 selection:bg-[#F47B16]/20 selection:text-[#D96200]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
