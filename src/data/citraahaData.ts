@@ -1,3 +1,5 @@
+import { resolveAssetUrl } from '../utils/assetUrl';
+
 export interface HarvestOrigin {
   id: 'egypt' | 'south-africa';
   country: string;
@@ -72,12 +74,12 @@ export interface HyderabadLocation {
 }
 
 export const GENERATED_ASSETS = {
-  crystalGlass: '/src/assets/images/valencia_juice_crystal_glass_1797569749379.jpg',
-  kioskMall: '/src/assets/images/citraaha_kiosk_mall_1797611631369.jpg',
-  kioskAirport: '/src/assets/images/citraaha_kiosk_airport_1797611635629.jpg',
-  kioskVilla: '/src/assets/images/citraaha_kiosk_villa_1797611635953.jpg',
-  kioskLobby: '/src/assets/images/citraaha_kiosk_lobby_1797611640952.jpg',
-  kioskPlaza: '/src/assets/images/citraaha_kiosk_plaza_1797611638791.jpg',
+  crystalGlass: resolveAssetUrl('src/assets/images/valencia_juice_crystal_glass_1797569749379.jpg'),
+  kioskMall: resolveAssetUrl('src/assets/images/citraaha_kiosk_mall_1797611631369.jpg'),
+  kioskAirport: resolveAssetUrl('src/assets/images/citraaha_kiosk_airport_1797611635629.jpg'),
+  kioskVilla: resolveAssetUrl('src/assets/images/citraaha_kiosk_villa_1797611635953.jpg'),
+  kioskLobby: resolveAssetUrl('src/assets/images/citraaha_kiosk_lobby_1797611640952.jpg'),
+  kioskPlaza: resolveAssetUrl('src/assets/images/citraaha_kiosk_plaza_1797611638791.jpg'),
 } as const;
 
 export const HYDERABAD_HUB = {

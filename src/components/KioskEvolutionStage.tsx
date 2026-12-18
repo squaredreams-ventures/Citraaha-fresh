@@ -3,12 +3,15 @@ import { motion } from 'framer-motion';
 import { CITRAAHA_ICON_SVG } from '../data/citraahaLogoSvg';
 import { extractSvgElementsFor2D } from '../utils/svgLogoGeometry';
 import { type KioskMorphState } from '../utils/scrollytelling';
+import { resolveAssetUrl } from '../utils/assetUrl';
 
-export const KIOSK_CONCEPT_DESIGN_URL =
-  '/assets/aistudio/Firefly_Gemini_Flash_Improve_it_with_MDF_material_and_jute_cloth_for_outer_decoration_replace_centre_box_w_381958_397cb548.png';
+export const KIOSK_CONCEPT_DESIGN_URL = resolveAssetUrl(
+  'assets/aistudio/Firefly_Gemini_Flash_Improve_it_with_MDF_material_and_jute_cloth_for_outer_decoration_replace_centre_box_w_381958_397cb548.png',
+);
 
-export const KIOSK_REALITY_PHOTO_URL =
-  '/assets/aistudio/IMG_0750_copy_318ff414.jpg';
+export const KIOSK_REALITY_PHOTO_URL = resolveAssetUrl(
+  'assets/aistudio/IMG_0750_copy_318ff414.jpg',
+);
 
 interface KioskEvolutionStageProps {
   morphState: KioskMorphState;
