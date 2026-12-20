@@ -465,6 +465,15 @@ export function saveCompletedClaimRecord(record: FeedbackRecord): void {
   }
 }
 
+export function clearCompletedClaimRecord(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage.removeItem(COMPLETED_CLAIM_STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions
+  }
+}
+
 export function isValidStickerTheme(id: string): id is StickerThemeId {
   return Boolean(getStickerThemeById(id));
 }
