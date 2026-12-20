@@ -385,7 +385,9 @@ export const OrangeJuiceGlassProgress: React.FC<OrangeJuiceGlassProgressProps> =
 /**
  * Radial citrus-droplet & sparkle burst rendered around a newly tapped option.
  */
-export const CitrusSparkleBurst: React.FC = () => {
+export const CitrusSparkleBurst: React.FC<{ centered?: boolean }> = ({
+  centered = false,
+}) => {
   const reduced = useReducedMotion();
   if (reduced) return null;
 
@@ -402,7 +404,11 @@ export const CitrusSparkleBurst: React.FC = () => {
   return (
     <span
       aria-hidden="true"
-      className="pointer-events-none absolute right-5 top-1/2 -translate-y-1/2 z-20"
+      className={`pointer-events-none absolute z-20 ${
+        centered
+          ? 'left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2'
+          : 'right-5 top-1/2 -translate-y-1/2'
+      }`}
     >
       {particles.map((p, i) => (
         <motion.span

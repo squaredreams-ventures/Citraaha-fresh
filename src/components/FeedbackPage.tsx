@@ -13,19 +13,21 @@ import {
 } from 'lucide-react';
 import { CitraahaIconSvg, CitraahaWordmark } from './CitraahaBrand';
 import {
-  BoothOptionIcon,
   CelebrationBurst,
   CitrusSparkleBurst,
   OrangeJuiceGlassProgress,
   OrangeMascot,
   type MascotMood,
 } from './OrangeMascot';
+import { BoothVisualChoiceGrid } from './BoothVisualChoiceGrid';
 import { StickerThemeArtwork } from './StickerThemeArtwork';
 import {
   BOOTH_QUESTIONS,
+  PRICE_TIER_VISUAL_STYLES,
   STICKER_THEMES,
   getStickerThemeById,
   type StickerThemeId,
+  type VisualChoiceOption,
 } from '../data/feedbackConfig';
 import {
   generateClaimCode,
@@ -62,12 +64,12 @@ export interface BoothConfig {
 export const CONFIG: BoothConfig = {
   /** Local currency symbol (e.g., "₹", "$", "AED "). */
   currencySymbol: '₹',
-  /** Airport combo price tiers shown on Screen 5 (Q5). */
+  /** Airport combo price tiers shown on Screen 5 (Q5) — high-anchored top-left, target tiers in right-thumb column. */
   priceTiers: [
+    '₹450 – ₹500',
+    '₹400 – ₹450',
     'Under ₹350',
     '₹350 – ₹400',
-    '₹400 – ₹450',
-    '₹450 – ₹500',
   ],
   /**
    * Optional Google Apps Script Web App URL fallback.
@@ -224,6 +226,39 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
     );
     return matched ? matched.mood : 'curious';
   }, [hoveredRatingMood, answers.firstImpressionRating]);
+
+  const q1VisualOptions: readonly VisualChoiceOption[] = useMemo(
+    () =>
+      BOOTH_QUESTIONS.q1.options.map((opt) => ({
+        value: String(opt.value),
+        shortLabel: opt.shortLabel,
+        icon: opt.icon,
+        badgeBg: opt.badgeBg,
+        badgeBorder: opt.badgeBorder,
+        iconColor: opt.iconColor,
+        accentColor: opt.accentColor,
+        cornerTag: String(opt.value),
+      })),
+    [],
+  );
+
+  const q5VisualOptions: readonly VisualChoiceOption[] = useMemo(
+    () =>
+      CONFIG.priceTiers.map((rawTier, idx) => {
+        const displayTier = formatConfiguredPriceTier(rawTier, CONFIG.currencySymbol);
+        const visualStyle =
+          PRICE_TIER_VISUAL_STYLES[idx % PRICE_TIER_VISUAL_STYLES.length];
+        return {
+          value: displayTier,
+          shortLabel: displayTier,
+          icon: visualStyle.icon,
+          badgeBg: visualStyle.badgeBg,
+          badgeBorder: visualStyle.badgeBorder,
+          iconColor: visualStyle.iconColor,
+        };
+      }),
+    [],
+  );
 
   const showEncouragement = () => {
     const pills = BOOTH_QUESTIONS.encouragingPills;
@@ -670,67 +705,37 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 </p>
               </div>
 
-              <div className="space-y-2.5" role="radiogroup" aria-labelledby="q1-heading">
-                {BOOTH_QUESTIONS.q1.options.map((opt) => {
-                  const isSelected = answers.firstImpressionRating === opt.value;
-                  const tapKey = `q1-${opt.value}`;
-                  const bursting = justTappedKey === tapKey;
-
-                  return (
-                    <motion.button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                      onMouseEnter={() => setHoveredRatingMood(opt.mood)}
-                      onMouseLeave={() => setHoveredRatingMood(null)}
-                      onFocus={() => setHoveredRatingMood(opt.mood)}
-                      onBlur={() => setHoveredRatingMood(null)}
-                      onClick={() => {
-                        setHoveredRatingMood(opt.mood);
-                        handleSingleChoiceSelect(tapKey, (prev) => ({
-                          ...prev,
-                          firstImpressionRating: opt.value,
-                          firstImpressionLabel: opt.label,
-                        }));
-                      }}
-                      className={`relative w-full min-h-[60px] px-4 py-3.5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF7A00] ${
-                        isSelected
-                          ? 'bg-[#FFF3E0] border-[#FF7A00] ring-4 ring-[#FF7A00]/20 shadow-[0_4px_14px_rgba(255,122,0,0.22)]'
-                          : 'bg-[#FFFDF9] border-[#231F1A]/10 hover:border-[#FFB020] shadow-[0_3px_0_0_rgba(35,31,26,0.06)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <span
-                          className={`w-10 h-10 rounded-xl font-bold text-base flex items-center justify-center shrink-0 transition-colors ${DISPLAY_FONT_CLASS} ${
-                            isSelected
-                              ? 'bg-[#FF7A00] text-white'
-                              : 'bg-[#FFF1D6] text-[#C95B00]'
-                          }`}
-                        >
-                          {opt.value}
-                        </span>
-                        <span className="font-bold text-[15px] sm:text-base text-[#231F1A] leading-snug">
-                          {opt.label}
-                        </span>
-                      </span>
-
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? 'bg-[#2E9B4B] text-white scale-100'
-                            : 'border-2 border-[#231F1A]/15 scale-90'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-
-                      {bursting && <CitrusSparkleBurst />}
-                    </motion.button>
+              <BoothVisualChoiceGrid
+                questionKey="q1"
+                headingId="q1-heading"
+                options={q1VisualOptions}
+                selectedValue={
+                  answers.firstImpressionRating ? String(answers.firstImpressionRating) : ''
+                }
+                justTappedKey={justTappedKey}
+                onOptionHover={(opt) => {
+                  if (!opt) {
+                    setHoveredRatingMood(null);
+                    return;
+                  }
+                  const matched = BOOTH_QUESTIONS.q1.options.find(
+                    (item) => String(item.value) === opt.value,
                   );
-                })}
-              </div>
+                  setHoveredRatingMood(matched ? matched.mood : null);
+                }}
+                onSelect={(opt, tapKey) => {
+                  const matched = BOOTH_QUESTIONS.q1.options.find(
+                    (item) => String(item.value) === opt.value,
+                  );
+                  if (!matched) return;
+                  setHoveredRatingMood(matched.mood);
+                  handleSingleChoiceSelect(tapKey, (prev) => ({
+                    ...prev,
+                    firstImpressionRating: matched.value,
+                    firstImpressionLabel: matched.label,
+                  }));
+                }}
+              />
             </motion.section>
           )}
 
@@ -757,53 +762,19 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 </h1>
               </div>
 
-              <div className="space-y-2.5" role="radiogroup" aria-labelledby="q2-heading">
-                {BOOTH_QUESTIONS.q2.options.map((opt) => {
-                  const isSelected = answers.airportDrinkHabit === opt.value;
-                  const tapKey = `q2-${opt.value}`;
-                  const bursting = justTappedKey === tapKey;
-
-                  return (
-                    <motion.button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                      onClick={() =>
-                        handleSingleChoiceSelect(tapKey, (prev) => ({
-                          ...prev,
-                          airportDrinkHabit: opt.value,
-                        }))
-                      }
-                      className={`relative w-full min-h-[60px] px-3.5 py-3 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF7A00] ${
-                        isSelected
-                          ? 'bg-[#FFF3E0] border-[#FF7A00] ring-4 ring-[#FF7A00]/20 shadow-[0_4px_14px_rgba(255,122,0,0.22)]'
-                          : 'bg-[#FFFDF9] border-[#231F1A]/10 hover:border-[#FFB020] shadow-[0_3px_0_0_rgba(35,31,26,0.06)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <BoothOptionIcon icon={opt.icon} active={isSelected} />
-                        <span className="font-semibold text-[15px] text-[#231F1A] leading-snug">
-                          {opt.value}
-                        </span>
-                      </span>
-
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? 'bg-[#2E9B4B] text-white scale-100'
-                            : 'border-2 border-[#231F1A]/15 scale-90'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-
-                      {bursting && <CitrusSparkleBurst />}
-                    </motion.button>
-                  );
-                })}
-              </div>
+              <BoothVisualChoiceGrid
+                questionKey="q2"
+                headingId="q2-heading"
+                options={BOOTH_QUESTIONS.q2.options}
+                selectedValue={answers.airportDrinkHabit}
+                justTappedKey={justTappedKey}
+                onSelect={(opt, tapKey) =>
+                  handleSingleChoiceSelect(tapKey, (prev) => ({
+                    ...prev,
+                    airportDrinkHabit: opt.value,
+                  }))
+                }
+              />
             </motion.section>
           )}
 
@@ -830,60 +801,26 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 </h1>
               </div>
 
-              <div className="space-y-3" role="radiogroup" aria-labelledby="q3-heading">
-                {BOOTH_QUESTIONS.q3.options.map((opt) => {
-                  const isSelected = answers.wouldBuyAtAirport === opt.value;
-                  const tapKey = `q3-${opt.value}`;
-                  const bursting = justTappedKey === tapKey;
-
-                  return (
-                    <motion.button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                      onClick={() =>
-                        handleSingleChoiceSelect(
-                          tapKey,
-                          (prev) => ({
-                            ...prev,
-                            wouldBuyAtAirport: opt.value,
-                            noBuyReason: shouldShowQ3FollowUp(opt.value)
-                              ? prev.noBuyReason
-                              : '',
-                          }),
-                          opt.value,
-                        )
-                      }
-                      className={`relative w-full min-h-[64px] px-4 py-3.5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF7A00] ${
-                        isSelected
-                          ? 'bg-[#FFF3E0] border-[#FF7A00] ring-4 ring-[#FF7A00]/20 shadow-[0_4px_14px_rgba(255,122,0,0.22)]'
-                          : 'bg-[#FFFDF9] border-[#231F1A]/10 hover:border-[#FFB020] shadow-[0_3px_0_0_rgba(35,31,26,0.06)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3.5 min-w-0">
-                        <BoothOptionIcon icon={opt.icon} active={isSelected} />
-                        <span className="font-bold text-base text-[#231F1A] leading-snug">
-                          {opt.value}
-                        </span>
-                      </span>
-
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? 'bg-[#2E9B4B] text-white scale-100'
-                            : 'border-2 border-[#231F1A]/15 scale-90'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-
-                      {bursting && <CitrusSparkleBurst />}
-                    </motion.button>
-                  );
-                })}
-              </div>
+              <BoothVisualChoiceGrid
+                questionKey="q3"
+                headingId="q3-heading"
+                options={BOOTH_QUESTIONS.q3.options}
+                selectedValue={answers.wouldBuyAtAirport}
+                justTappedKey={justTappedKey}
+                onSelect={(opt, tapKey) =>
+                  handleSingleChoiceSelect(
+                    tapKey,
+                    (prev) => ({
+                      ...prev,
+                      wouldBuyAtAirport: opt.value,
+                      noBuyReason: shouldShowQ3FollowUp(opt.value)
+                        ? prev.noBuyReason
+                        : '',
+                    }),
+                    opt.value,
+                  )
+                }
+              />
             </motion.section>
           )}
 
@@ -915,53 +852,19 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2.5" role="radiogroup" aria-labelledby="q3b-heading">
-                {BOOTH_QUESTIONS.q3b.options.map((opt) => {
-                  const isSelected = answers.noBuyReason === opt.value;
-                  const tapKey = `q3b-${opt.value}`;
-                  const bursting = justTappedKey === tapKey;
-
-                  return (
-                    <motion.button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                      onClick={() =>
-                        handleSingleChoiceSelect(tapKey, (prev) => ({
-                          ...prev,
-                          noBuyReason: opt.value,
-                        }))
-                      }
-                      className={`relative w-full min-h-[60px] px-3.5 py-3 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF7A00] ${
-                        isSelected
-                          ? 'bg-[#FFF3E0] border-[#FF7A00] ring-4 ring-[#FF7A00]/20 shadow-[0_4px_14px_rgba(255,122,0,0.22)]'
-                          : 'bg-[#FFFDF9] border-[#231F1A]/10 hover:border-[#FFB020] shadow-[0_3px_0_0_rgba(35,31,26,0.06)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <BoothOptionIcon icon={opt.icon} active={isSelected} />
-                        <span className="font-semibold text-[15px] text-[#231F1A] leading-snug">
-                          {opt.value}
-                        </span>
-                      </span>
-
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? 'bg-[#2E9B4B] text-white scale-100'
-                            : 'border-2 border-[#231F1A]/15 scale-90'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-
-                      {bursting && <CitrusSparkleBurst />}
-                    </motion.button>
-                  );
-                })}
-              </div>
+              <BoothVisualChoiceGrid
+                questionKey="q3b"
+                headingId="q3b-heading"
+                options={BOOTH_QUESTIONS.q3b.options}
+                selectedValue={answers.noBuyReason}
+                justTappedKey={justTappedKey}
+                onSelect={(opt, tapKey) =>
+                  handleSingleChoiceSelect(tapKey, (prev) => ({
+                    ...prev,
+                    noBuyReason: opt.value,
+                  }))
+                }
+              />
             </motion.section>
           )}
 
@@ -988,53 +891,19 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 </h1>
               </div>
 
-              <div className="space-y-2.5" role="radiogroup" aria-labelledby="q4-heading">
-                {BOOTH_QUESTIONS.q4.options.map((opt) => {
-                  const isSelected = answers.reasonToChoose === opt.value;
-                  const tapKey = `q4-${opt.value}`;
-                  const bursting = justTappedKey === tapKey;
-
-                  return (
-                    <motion.button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                      onClick={() =>
-                        handleSingleChoiceSelect(tapKey, (prev) => ({
-                          ...prev,
-                          reasonToChoose: opt.value,
-                        }))
-                      }
-                      className={`relative w-full min-h-[60px] px-3.5 py-3 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF7A00] ${
-                        isSelected
-                          ? 'bg-[#FFF3E0] border-[#FF7A00] ring-4 ring-[#FF7A00]/20 shadow-[0_4px_14px_rgba(255,122,0,0.22)]'
-                          : 'bg-[#FFFDF9] border-[#231F1A]/10 hover:border-[#FFB020] shadow-[0_3px_0_0_rgba(35,31,26,0.06)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <BoothOptionIcon icon={opt.icon} active={isSelected} />
-                        <span className="font-semibold text-[15px] text-[#231F1A] leading-snug">
-                          {opt.value}
-                        </span>
-                      </span>
-
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? 'bg-[#2E9B4B] text-white scale-100'
-                            : 'border-2 border-[#231F1A]/15 scale-90'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-
-                      {bursting && <CitrusSparkleBurst />}
-                    </motion.button>
-                  );
-                })}
-              </div>
+              <BoothVisualChoiceGrid
+                questionKey="q4"
+                headingId="q4-heading"
+                options={BOOTH_QUESTIONS.q4.options}
+                selectedValue={answers.reasonToChoose}
+                justTappedKey={justTappedKey}
+                onSelect={(opt, tapKey) =>
+                  handleSingleChoiceSelect(tapKey, (prev) => ({
+                    ...prev,
+                    reasonToChoose: opt.value,
+                  }))
+                }
+              />
             </motion.section>
           )}
 
@@ -1066,64 +935,19 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-3" role="radiogroup" aria-labelledby="q5-heading">
-                {CONFIG.priceTiers.map((rawTier, idx) => {
-                  const displayTier = formatConfiguredPriceTier(rawTier, CONFIG.currencySymbol);
-                  const isSelected = answers.maxPriceTier === displayTier;
-                  const tapKey = `q5-${idx}`;
-                  const bursting = justTappedKey === tapKey;
-
-                  return (
-                    <motion.button
-                      key={rawTier}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                      onClick={() =>
-                        handleSingleChoiceSelect(tapKey, (prev) => ({
-                          ...prev,
-                          maxPriceTier: displayTier,
-                        }))
-                      }
-                      className={`relative w-full min-h-[64px] px-4 py-3.5 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF7A00] ${
-                        isSelected
-                          ? 'bg-[#FFF3E0] border-[#FF7A00] ring-4 ring-[#FF7A00]/20 shadow-[0_4px_14px_rgba(255,122,0,0.22)]'
-                          : 'bg-[#FFFDF9] border-[#231F1A]/10 hover:border-[#FFB020] shadow-[0_3px_0_0_rgba(35,31,26,0.06)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3.5 min-w-0">
-                        <span
-                          className={`min-w-[44px] h-10 px-2 rounded-xl text-xs font-bold flex items-center justify-center shrink-0 transition-colors ${
-                            isSelected
-                              ? 'bg-[#FF7A00] text-white'
-                              : 'bg-[#FFF1D6] text-[#B84E00]'
-                          }`}
-                        >
-                          {CONFIG.currencySymbol === '[CURRENCY]'
-                            ? `T${idx + 1}`
-                            : CONFIG.currencySymbol}
-                        </span>
-                        <span className="font-bold text-base text-[#231F1A] leading-snug">
-                          {displayTier}
-                        </span>
-                      </span>
-
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? 'bg-[#2E9B4B] text-white scale-100'
-                            : 'border-2 border-[#231F1A]/15 scale-90'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-
-                      {bursting && <CitrusSparkleBurst />}
-                    </motion.button>
-                  );
-                })}
-              </div>
+              <BoothVisualChoiceGrid
+                questionKey="q5"
+                headingId="q5-heading"
+                options={q5VisualOptions}
+                selectedValue={answers.maxPriceTier}
+                justTappedKey={justTappedKey}
+                onSelect={(opt, tapKey) =>
+                  handleSingleChoiceSelect(tapKey, (prev) => ({
+                    ...prev,
+                    maxPriceTier: opt.value,
+                  }))
+                }
+              />
             </motion.section>
           )}
 
@@ -1150,53 +974,19 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                 </h1>
               </div>
 
-              <div className="space-y-2.5" role="radiogroup" aria-labelledby="q6-heading">
-                {BOOTH_QUESTIONS.q6.options.map((opt) => {
-                  const isSelected = answers.oneChangeBeforeLaunch === opt.value;
-                  const tapKey = `q6-${opt.value}`;
-                  const bursting = justTappedKey === tapKey;
-
-                  return (
-                    <motion.button
-                      key={opt.value}
-                      type="button"
-                      role="radio"
-                      aria-checked={isSelected}
-                      whileTap={reducedMotion ? undefined : { scale: 0.96 }}
-                      onClick={() =>
-                        handleSingleChoiceSelect(tapKey, (prev) => ({
-                          ...prev,
-                          oneChangeBeforeLaunch: opt.value,
-                        }))
-                      }
-                      className={`relative w-full min-h-[60px] px-3.5 py-3 rounded-2xl border-2 text-left flex items-center justify-between gap-3 transition-all cursor-pointer focus-visible:outline-2 focus-visible:outline-[#FF7A00] ${
-                        isSelected
-                          ? 'bg-[#FFF3E0] border-[#FF7A00] ring-4 ring-[#FF7A00]/20 shadow-[0_4px_14px_rgba(255,122,0,0.22)]'
-                          : 'bg-[#FFFDF9] border-[#231F1A]/10 hover:border-[#FFB020] shadow-[0_3px_0_0_rgba(35,31,26,0.06)]'
-                      }`}
-                    >
-                      <span className="flex items-center gap-3 min-w-0">
-                        <BoothOptionIcon icon={opt.icon} active={isSelected} />
-                        <span className="font-semibold text-[15px] text-[#231F1A] leading-snug">
-                          {opt.value}
-                        </span>
-                      </span>
-
-                      <span
-                        className={`w-7 h-7 rounded-full flex items-center justify-center shrink-0 transition-all ${
-                          isSelected
-                            ? 'bg-[#2E9B4B] text-white scale-100'
-                            : 'border-2 border-[#231F1A]/15 scale-90'
-                        }`}
-                      >
-                        {isSelected && <Check className="w-4 h-4 stroke-[3]" />}
-                      </span>
-
-                      {bursting && <CitrusSparkleBurst />}
-                    </motion.button>
-                  );
-                })}
-              </div>
+              <BoothVisualChoiceGrid
+                questionKey="q6"
+                headingId="q6-heading"
+                options={BOOTH_QUESTIONS.q6.options}
+                selectedValue={answers.oneChangeBeforeLaunch}
+                justTappedKey={justTappedKey}
+                onSelect={(opt, tapKey) =>
+                  handleSingleChoiceSelect(tapKey, (prev) => ({
+                    ...prev,
+                    oneChangeBeforeLaunch: opt.value,
+                  }))
+                }
+              />
             </motion.section>
           )}
 
