@@ -611,7 +611,7 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                   className={`${DISPLAY_FONT_CLASS} font-bold text-[1.8rem] sm:text-[2.15rem] leading-[1.12] tracking-tight text-[#231F1A]`}
                 >
                   <span className="block">
-                    Tried <span className="text-[#FF7A00]">Citraaha:</span>
+                    Tried <span className="text-[#FF7A00]">Citraaha:</span>?
                   </span>
                   <span className="block whitespace-nowrap text-[clamp(1.22rem,5.2vw,1.9rem)] mt-1">
                     Grab a free sticker pack!
