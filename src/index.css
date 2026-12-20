@@ -360,3 +360,18 @@
     scroll-behavior: auto;
   }
 }
+
+@media print {
+  body {
+    background: #ffffff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .print-standee-card {
+    max-width: 148mm;
+    margin: 0 auto;
+    box-shadow: none !important;
+    break-inside: avoid;
+  }
+}

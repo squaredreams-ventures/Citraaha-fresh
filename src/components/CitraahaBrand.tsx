@@ -150,12 +150,14 @@ interface CitraahaWordmarkProps {
   className?: string;
   size?: 'sm' | 'md' | 'lg' | 'xl';
   inverted?: boolean;
+  color?: 'default' | 'orange';
 }
 
 export const CitraahaWordmark: React.FC<CitraahaWordmarkProps> = ({
   className = '',
   size = 'md',
   inverted = false,
+  color = 'default',
 }) => {
   const heightClass =
     size === 'sm'
@@ -167,10 +169,14 @@ export const CitraahaWordmark: React.FC<CitraahaWordmarkProps> = ({
           : 'h-[26px]';
 
   const { viewBox, elements } = CANONICAL_WORDMARK_SVG;
-  const letterFillClass = inverted
-    ? 'fill-white'
-    : 'fill-[#0D253F] dark:fill-white';
-  const colonFillClass = 'fill-[#f68c1f] dark:fill-[#FF861F]';
+  const letterFillClass =
+    color === 'orange'
+      ? 'fill-[#FF7A00]'
+      : inverted
+        ? 'fill-white'
+        : 'fill-[#0D253F] dark:fill-white';
+  const colonFillClass =
+    color === 'orange' ? 'fill-[#FF7A00]' : 'fill-[#f68c1f] dark:fill-[#FF861F]';
 
   return (
     <span

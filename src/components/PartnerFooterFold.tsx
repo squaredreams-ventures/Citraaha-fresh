@@ -6,11 +6,15 @@ import { CitraahaIconSvg, CitraahaWordmark } from './CitraahaBrand';
 interface PartnerFooterFoldProps {
   onOpenInquiry: (intent: 'mall-airport' | 'corporate-events') => void;
   onOpenLocations: () => void;
+  onOpenFeedback: () => void;
+  onOpenQrStandee: () => void;
 }
 
 export const PartnerFooterFold: React.FC<PartnerFooterFoldProps> = ({
   onOpenInquiry,
   onOpenLocations,
+  onOpenFeedback,
+  onOpenQrStandee,
 }) => {
   return (
     <footer className="relative py-24 sm:py-32 px-5 sm:px-8 mesh-gradient-cobalt text-white overflow-hidden">
@@ -64,8 +68,35 @@ export const PartnerFooterFold: React.FC<PartnerFooterFoldProps> = ({
           </button>
         </div>
 
+        {/* Clean Unboxed Counter Feedback & QR Standee Links */}
+        <div className="mt-7 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs sm:text-sm font-semibold">
+          <a
+            href="#/feedback"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenFeedback();
+            }}
+            className="text-[#FFD89B] hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap"
+          >
+            Leave Tasting Feedback &amp; Claim Stickers
+          </a>
+          <span aria-hidden="true" className="text-white/30">
+            ·
+          </span>
+          <a
+            href="#/qr-standee"
+            onClick={(e) => {
+              e.preventDefault();
+              onOpenQrStandee();
+            }}
+            className="text-[#B8D0EB] hover:text-white underline-offset-4 hover:underline transition-colors whitespace-nowrap"
+          >
+            Printable Counter QR Standee
+          </a>
+        </div>
+
         {/* Subtle Animated Teardrop Icon + Citraaha Wordmark Sign-Off */}
-        <div className="mt-20 pt-10 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-6">
+        <div className="mt-16 pt-10 border-t border-white/12 flex flex-col sm:flex-row items-center justify-between gap-6">
           <div className="inline-flex items-center gap-3">
             <motion.div
               animate={{ rotateY: [0, 360] }}
