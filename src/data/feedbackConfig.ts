@@ -214,6 +214,7 @@ export const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doPost(e) {
   var headers = [
     'Submitted At',
     'Claim Code',
+    'Guest Type',
     'Q1 First Impression (1-5)',
     'Q1 Label',
     'Q2 Airport Drink Habit',
@@ -239,6 +240,7 @@ export const GOOGLE_APPS_SCRIPT_TEMPLATE = `function doPost(e) {
   sheet.appendRow([
     data.submittedAtLocal || data.submittedAt || new Date().toISOString(),
     data.claimCode || '',
+    data.guestType || 'New Taster',
     data.firstImpressionRating || '',
     data.firstImpressionLabel || '',
     data.airportDrinkHabit || '',

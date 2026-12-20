@@ -24,7 +24,7 @@ import {
   clearCompletedClaimRecord,
   formatFeedbackCsv,
   generateClaimCode,
-  readCompletedClaimRecord,
+  readActiveCompletedClaimRecord,
   readSavedWebhookUrl,
   readStoredFeedbackRecords,
   saveWebhookUrl,
@@ -68,7 +68,7 @@ export const QrStandeePage: React.FC<QrStandeePageProps> = ({
     readStoredFeedbackRecords(),
   );
   const [lockedClaim, setLockedClaim] = useState<FeedbackRecord | null>(() =>
-    readCompletedClaimRecord(),
+    readActiveCompletedClaimRecord(),
   );
   const [testLockNotice, setTestLockNotice] = useState<string>('');
 
@@ -569,10 +569,10 @@ export const QrStandeePage: React.FC<QrStandeePageProps> = ({
               <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
                 <div>
                   <h3 className="font-display font-bold text-base text-[#0D253F] dark:text-white">
-                    Staff Testing Lock ({lockedClaim ? `Locked · ${lockedClaim.claimCode}` : 'Unlocked'})
+                    Staff Testing Lock ({lockedClaim ? `2-Hr Cooldown · ${lockedClaim.claimCode}` : 'Unlocked'})
                   </h3>
                   <p className="mt-0.5 text-xs text-[#3B536E] dark:text-[#B8D0EB]">
-                    Guests are limited to one sticker pass per phone. Use this button to unlock only your own device for repeat testing (your saved CSV responses stay intact).
+                    Guests have a 2-hour cooling period per phone before claiming another sticker pass. Use this button to unlock your own device immediately for repeat testing.
                   </p>
                 </div>
                 <div className="flex items-center gap-2 shrink-0">

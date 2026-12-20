@@ -7,6 +7,7 @@ import {
   ChevronLeft,
   Gift,
   Lock,
+  MessageSquareHeart,
   ShieldCheck,
   Sparkles,
 } from 'lucide-react';
@@ -29,9 +30,10 @@ import {
 import {
   generateClaimCode,
   getBoothProgressMeta,
+  getClaimCooldownState,
   getNextBoothStep,
   getPreviousBoothStep,
-  readCompletedClaimRecord,
+  readActiveCompletedClaimRecord,
   resolveActiveWebhookUrl,
   resolveBoothStepTransition,
   saveCompletedClaimRecord,
@@ -121,10 +123,10 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
 }) => {
   const reducedMotion = useReducedMotion();
   const [claimedRecord, setClaimedRecord] = useState<FeedbackRecord | null>(() =>
-    readCompletedClaimRecord(),
+    readActiveCompletedClaimRecord(),
   );
   const [step, setStep] = useState<BoothStepId>(() =>
-    readCompletedClaimRecord() ? 'reward' : 'welcome',
+    readActiveCompletedClaimRecord() ? 'reward' : 'welcome',
   );
   const [direction, setDirection] = useState<1 | -1>(1);
   const [answers, setAnswers] = useState<BoothFeedbackAnswers>(INITIAL_ANSWERS);
@@ -133,6 +135,11 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
   const [encouragementPill, setEncouragementPill] = useState<string | null>(null);
   const [encouragementIndex, setEncouragementIndex] = useState<number>(0);
   const [backBlockedNotice, setBackBlockedNotice] = useState<boolean>(false);
+  const [returningMode, setReturningMode] = useState<'closed' | 'form' | 'sent'>('closed');
+  const [returningRating, setReturningRating] = useState<number>(5);
+  const [returningNote, setReturningNote] = useState<string>('');
+  const [returningSubmitting, setReturningSubmitting] = useState<boolean>(false);
+  const [returningSyncStatus, setReturningSyncStatus] = useState<'synced' | 'local-only' | 'sync-error'>('local-only');
   const [detailErrors, setDetailErrors] = useState<{
     guestName?: string;
     internalUseConsent?: string;
@@ -197,6 +204,11 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
 
   const claimedTheme = useMemo(
     () => (claimedRecord ? getStickerThemeById(claimedRecord.stickerThemeId) : undefined),
+    [claimedRecord],
+  );
+
+  const cooldownInfo = useMemo(
+    () => getClaimCooldownState(claimedRecord),
     [claimedRecord],
   );
 
@@ -337,6 +349,7 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
       internalUseConsent: answers.internalUseConsent,
       stickerThemeId: theme.id,
       stickerThemeName: theme.name,
+      guestType: 'New Taster',
       sourceUrl: typeof window !== 'undefined' ? window.location.href : '#/feedback',
     };
 
@@ -359,6 +372,59 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
     if (typeof window !== 'undefined') {
       window.scrollTo({ top: 0, behavior: 'auto' });
     }
+  };
+
+  const handleSubmitReturningFeedback = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!claimedRecord || returningSubmitting) return;
+
+    setReturningSubmitting(true);
+    triggerSoftHaptic();
+
+    const now = new Date();
+    const submittedAt = now.toISOString();
+    const submittedAtLocal = now.toLocaleString(undefined, {
+      day: '2-digit',
+      month: 'short',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+    });
+
+    const ratingMatch = BOOTH_QUESTIONS.q1.options.find((o) => o.value === returningRating);
+
+    const baseRecord: Omit<FeedbackRecord, 'sheetSyncStatus'> = {
+      claimCode: `RET-${generateClaimCode().replace('CIT-', '')}`,
+      submittedAt,
+      submittedAtLocal,
+      firstImpressionRating: returningRating,
+      firstImpressionLabel: ratingMatch?.label ?? `${returningRating} — Returning visit`,
+      airportDrinkHabit: '',
+      wouldBuyAtAirport: '',
+      noBuyReason: '',
+      reasonToChoose: '',
+      maxPriceTier: '',
+      oneChangeBeforeLaunch: returningNote.trim() || 'Returning customer check-in',
+      guestName: claimedRecord.guestName,
+      guestProfession: claimedRecord.guestProfession ?? '',
+      guestContact: claimedRecord.guestContact ?? '',
+      internalUseConsent: true,
+      stickerThemeId: claimedRecord.stickerThemeId,
+      stickerThemeName: 'Returning Customer (No Extra Sticker)',
+      guestType: 'Returning Customer',
+      sourceUrl: typeof window !== 'undefined' ? window.location.href : '#/feedback',
+    };
+
+    const webhookUrl = resolveActiveWebhookUrl(
+      typeof window !== 'undefined' ? window.location.hash : '',
+      CONFIG.webhookUrl,
+    );
+    const syncStatus = await submitFeedbackToGoogleSheet(baseRecord, webhookUrl);
+    saveStoredFeedbackRecord({ ...baseRecord, sheetSyncStatus: syncStatus });
+    setReturningSyncStatus(syncStatus);
+    setReturningSubmitting(false);
+    setReturningMode('sent');
+    setReturningNote('');
   };
 
   const handleNavigateHome = () => {
@@ -1564,7 +1630,7 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                     </span>
                   </div>
 
-                  {/* One-Pass-Per-Guest Notice when Back is pressed */}
+                  {/* 2-Hour Cooling Period Notice when Back is pressed */}
                   {backBlockedNotice && (
                     <div
                       role="status"
@@ -1573,22 +1639,141 @@ export const FeedbackPage: React.FC<FeedbackPageProps> = ({
                     >
                       <Lock className="w-4 h-4 shrink-0 mt-0.5 text-[#FF7A00]" />
                       <span>
-                        One free sticker pack per guest — your reward pass is already locked in. Show this screen at the counter!
+                        One free sticker pack per guest every 2 hours
+                        {cooldownInfo.remainingLabel ? ` (${cooldownInfo.remainingLabel} left)` : ''}
+                        — show this pass at the counter, or share quick returning feedback below!
                       </span>
                     </div>
                   )}
 
-                  {/* Single Exit Action (No Retake / Reset Option) */}
-                  <div className="pt-1">
-                    <button
-                      type="button"
-                      onClick={handleNavigateHome}
-                      className="w-full min-h-[54px] px-5 py-3.5 rounded-2xl bg-[#231F1A] hover:bg-[#3A342C] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                  {/* Easy Returning Customer Quick Feedback (No Extra Sticker Pass) */}
+                  {returningMode === 'closed' && (
+                    <div className="pt-1 space-y-2.5">
+                      <button
+                        type="button"
+                        onClick={handleNavigateHome}
+                        className="w-full min-h-[54px] px-5 py-3.5 rounded-2xl bg-[#231F1A] hover:bg-[#3A342C] text-white font-bold text-sm sm:text-base inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <span>Explore Citraaha</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => {
+                          triggerSoftHaptic();
+                          setReturningMode('form');
+                        }}
+                        className="w-full min-h-[46px] px-4 py-2.5 rounded-2xl border-2 border-[#FFE3B3] bg-[#FFFBF2] hover:border-[#FF7A00] text-[#B84E00] font-bold text-xs sm:text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <MessageSquareHeart className="w-4 h-4 text-[#FF7A00] shrink-0" />
+                        <span>Returning customer? Share quick feedback</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {returningMode === 'form' && (
+                    <form
+                      onSubmit={handleSubmitReturningFeedback}
+                      data-testid="returning-feedback-form"
+                      className="rounded-2xl p-4 bg-[#FFFBF2] border-2 border-[#FFD996] space-y-3.5 text-left"
                     >
-                      <span>Explore Citraaha</span>
-                      <ArrowRight className="w-4 h-4" />
-                    </button>
-                  </div>
+                      <div className="flex items-center justify-between gap-2">
+                        <p className={`${DISPLAY_FONT_CLASS} font-bold text-base text-[#231F1A]`}>
+                          Welcome back, {claimedRecord.guestName}!
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setReturningMode('closed')}
+                          className="text-xs font-bold text-[#231F1A]/55 hover:text-[#231F1A] cursor-pointer"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+
+                      <div className="space-y-1.5">
+                        <span className="block text-xs font-bold text-[#231F1A]/75">
+                          How is your cup today?
+                        </span>
+                        <div className="grid grid-cols-5 gap-1.5">
+                          {[5, 4, 3, 2, 1].map((val) => {
+                            const active = returningRating === val;
+                            return (
+                              <button
+                                key={val}
+                                type="button"
+                                aria-pressed={active}
+                                onClick={() => {
+                                  triggerSoftHaptic();
+                                  setReturningRating(val);
+                                }}
+                                className={`min-h-[44px] rounded-xl border-2 font-bold text-sm transition-all cursor-pointer ${
+                                  active
+                                    ? 'bg-[#FF7A00] border-[#FF7A00] text-white shadow-xs'
+                                    : 'bg-white border-[#231F1A]/12 text-[#231F1A] hover:border-[#FFB020]'
+                                }`}
+                              >
+                                {val} ★
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      <div className="space-y-1">
+                        <label
+                          htmlFor="returning-feedback-note"
+                          className="block text-xs font-bold text-[#231F1A]/75"
+                        >
+                          Quick note for our team (Optional)
+                        </label>
+                        <textarea
+                          id="returning-feedback-note"
+                          rows={2}
+                          value={returningNote}
+                          onChange={(e) => setReturningNote(e.target.value)}
+                          placeholder="What brought you back, or anything we can make even better?"
+                          className="w-full px-3.5 py-2.5 rounded-xl bg-white border-2 border-[#231F1A]/12 text-sm text-[#231F1A] placeholder:text-[#231F1A]/40 focus:outline-none focus:border-[#FF7A00]"
+                        />
+                      </div>
+
+                      <button
+                        type="submit"
+                        disabled={returningSubmitting}
+                        className={`${DISPLAY_FONT_CLASS} w-full min-h-[48px] px-4 py-2.5 rounded-xl bg-[#FF7A00] hover:bg-[#E86D00] text-white font-bold text-sm transition-colors cursor-pointer disabled:opacity-60`}
+                      >
+                        {returningSubmitting ? 'Sending...' : 'Send Quick Feedback →'}
+                      </button>
+                      <p className="text-[11px] text-center text-[#231F1A]/55">
+                        Thank you for visiting again! (No extra sticker pass during the 2-hour cooldown.)
+                      </p>
+                    </form>
+                  )}
+
+                  {returningMode === 'sent' && (
+                    <div
+                      role="status"
+                      data-testid="returning-feedback-sent"
+                      className="rounded-2xl p-4 bg-[#EEF9F1] border-2 border-[#2E9B4B]/35 space-y-2 text-center"
+                    >
+                      <p className={`${DISPLAY_FONT_CLASS} font-bold text-base text-[#1F7636]`}>
+                        Thanks for coming back, {claimedRecord.guestName}!
+                      </p>
+                      <p className="text-xs text-[#231F1A]/75">
+                        {returningSyncStatus === 'synced'
+                          ? 'Your returning feedback was sent straight to our Citraaha Google Sheet.'
+                          : 'Your returning feedback has been saved on this device.'}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={handleNavigateHome}
+                        className="mt-1 w-full min-h-[48px] px-5 py-2.5 rounded-xl bg-[#231F1A] hover:bg-[#3A342C] text-white font-bold text-sm inline-flex items-center justify-center gap-2 transition-colors cursor-pointer"
+                      >
+                        <span>Explore Citraaha</span>
+                        <ArrowRight className="w-4 h-4" />
+                      </button>
+                    </div>
+                  )}
                 </div>
               </div>
             </motion.section>

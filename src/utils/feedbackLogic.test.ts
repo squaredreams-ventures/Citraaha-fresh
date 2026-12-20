@@ -9,6 +9,8 @@ import {
   getBoothProgressMeta,
   resolveBoothStepTransition,
   parseCompletedClaimRecord,
+  getClaimCooldownState,
+  CLAIM_COOLDOWN_MS,
   validateBoothDetails,
   extractSheetParamFromHash,
   validateAppsScriptWebhookUrl,
@@ -149,7 +151,18 @@ test('completed claim lock prevents navigating back or restarting and parses sto
       claimCode: 'CIT-4821',
       stickerThemeId: 'be-kind',
       guestName: 'Ananya',
+      submittedAt: '2026-12-20T10:00:00.000Z',
     }),
   );
   assert.equal(valid?.claimCode, 'CIT-4821');
+
+  // 2-hour cooling period checks
+  const claimTime = Date.parse('2026-12-20T10:00:00.000Z');
+  const activeCooldown = getClaimCooldownState(valid, claimTime + 30 * 60 * 1000);
+  assert.equal(activeCooldown.isLocked, true);
+  assert.equal(activeCooldown.remainingLabel, '1 hr 30 min');
+
+  const expiredCooldown = getClaimCooldownState(valid, claimTime + CLAIM_COOLDOWN_MS);
+  assert.equal(expiredCooldown.isLocked, false);
+  assert.equal(expiredCooldown.remainingMs, 0);
 });

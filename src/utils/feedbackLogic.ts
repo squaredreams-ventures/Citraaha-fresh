@@ -61,6 +61,7 @@ export interface FeedbackRecord {
   internalUseConsent: boolean;
   stickerThemeId: StickerThemeId;
   stickerThemeName: string;
+  guestType?: 'New Taster' | 'Returning Customer';
   sourceUrl: string;
   sheetSyncStatus: 'synced' | 'local-only' | 'sync-error';
 }
@@ -68,6 +69,8 @@ export interface FeedbackRecord {
 export const FEEDBACK_STORAGE_KEY = 'citraaha-feedback-records-v2';
 export const COMPLETED_CLAIM_STORAGE_KEY = 'citraaha-completed-claim-v1';
 export const WEBHOOK_STORAGE_KEY = 'citraaha-sheets-webhook-v1';
+/** 2-hour cooling period before the same device can claim another free sticker pass. */
+export const CLAIM_COOLDOWN_MS = 2 * 60 * 60 * 1000;
 
 /**
  * Resolves hash routes safely for GitHub Pages and local dev while keeping
@@ -301,6 +304,7 @@ export function formatFeedbackCsv(records: FeedbackRecord[]): string {
   const headers = [
     'Submitted At',
     'Claim Code',
+    'Guest Type',
     'Q1 First Impression (1-5)',
     'Q1 Label',
     'Q2 Airport Drink Habit',
@@ -321,6 +325,7 @@ export function formatFeedbackCsv(records: FeedbackRecord[]): string {
     [
       r.submittedAtLocal,
       r.claimCode,
+      r.guestType ?? 'New Taster',
       r.firstImpressionRating,
       r.firstImpressionLabel,
       r.airportDrinkHabit,
@@ -445,6 +450,39 @@ export function parseCompletedClaimRecord(raw: string | null): FeedbackRecord | 
   }
 }
 
+export function getClaimCooldownState(
+  record: FeedbackRecord | null,
+  nowMs: number = Date.now(),
+): {
+  isLocked: boolean;
+  remainingMs: number;
+  remainingLabel: string;
+} {
+  if (!record || !record.submittedAt) {
+    return { isLocked: false, remainingMs: 0, remainingLabel: '' };
+  }
+  const claimedAt = Date.parse(record.submittedAt);
+  if (!Number.isFinite(claimedAt)) {
+    return { isLocked: false, remainingMs: 0, remainingLabel: '' };
+  }
+  const elapsed = Math.max(0, nowMs - claimedAt);
+  if (elapsed >= CLAIM_COOLDOWN_MS) {
+    return { isLocked: false, remainingMs: 0, remainingLabel: '' };
+  }
+  const remainingMs = CLAIM_COOLDOWN_MS - elapsed;
+  const totalMinutes = Math.max(1, Math.ceil(remainingMs / 60000));
+  const hours = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  const remainingLabel =
+    hours > 0
+      ? mins > 0
+        ? `${hours} hr ${mins} min`
+        : `${hours} hr`
+      : `${mins} min`;
+
+  return { isLocked: true, remainingMs, remainingLabel };
+}
+
 export function readCompletedClaimRecord(): FeedbackRecord | null {
   if (typeof window === 'undefined') return null;
   try {
@@ -454,6 +492,15 @@ export function readCompletedClaimRecord(): FeedbackRecord | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * Returns the completed claim record ONLY if it is still within the 2-hour cooling period.
+ */
+export function readActiveCompletedClaimRecord(nowMs: number = Date.now()): FeedbackRecord | null {
+  const record = readCompletedClaimRecord();
+  if (!record) return null;
+  return getClaimCooldownState(record, nowMs).isLocked ? record : null;
 }
 
 export function saveCompletedClaimRecord(record: FeedbackRecord): void {
